@@ -1,0 +1,39 @@
+{% extends "module1_ui/frontend/base.html" %}
+{% block title %}EduMind — AI Learning Platform{% endblock %}
+{% block content %}
+
+<div class="card" style="text-align:center; padding:4rem 2rem; background:linear-gradient(160deg,#0f1b2d 0%,#162236 100%); border:none;">
+    <p style="font-size:0.85rem; letter-spacing:2px; text-transform:uppercase; color:#c9a84c; margin-bottom:1rem;">Powered by AI</p>
+    <h1 style="font-size:3rem; color:#ffffff; margin-bottom:1rem; line-height:1.2;">Learn Anything.<br><span style="color:#c9a84c;">Understand Everything.</span></h1>
+    <p style="font-size:1.05rem; color:#8a9bb0; max-width:560px; margin:0 auto 2.5rem;">Personalized AI explanations tailored to your board, class, and academic level — from Class 1 to Graduate.</p>
+    {% if not current_user.is_authenticated %}
+    <div>
+        <a href="{{ url_for('module1.register') }}" class="btn" style="font-size:1rem; padding:0.85rem 2.2rem; margin:0.4rem;">Get Started Free</a>
+        <a href="{{ url_for('module1.login') }}" class="btn btn-secondary" style="font-size:1rem; padding:0.85rem 2.2rem; margin:0.4rem; background:transparent; border:1.5px solid #c9a84c; color:#c9a84c;">Login</a>
+    </div>
+    {% endif %}
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:1.5rem; margin-top:0;">
+    <div class="card" style="border-top:3px solid #c9a84c; padding:1.8rem;">
+        <div style="font-size:2rem; margin-bottom:0.8rem;">🤖</div>
+        <h3>AI-Powered</h3>
+        <p style="color:#6b7280; font-size:0.9rem; margin-top:0.5rem;">Explanations tailored to your exact board, class, and level using advanced AI.</p>
+    </div>
+    <div class="card" style="border-top:3px solid #c9a84c; padding:1.8rem;">
+        <div style="font-size:2rem; margin-bottom:0.8rem;">📚</div>
+        <h3>Board Syllabus</h3>
+        <p style="color:#6b7280; font-size:0.9rem; margin-top:0.5rem;">Full CBSE, ICSE & State Board syllabus for Classes 1–12 built in.</p>
+    </div>
+    <div class="card" style="border-top:3px solid #c9a84c; padding:1.8rem;">
+        <div style="font-size:2rem; margin-bottom:0.8rem;">🔊</div>
+        <h3>Audio Learning</h3>
+        <p style="color:#6b7280; font-size:0.9rem; margin-top:0.5rem;">Listen to explanations with text-to-speech in multiple languages.</p>
+    </div>
+    <div class="card" style="border-top:3px solid #c9a84c; padding:1.8rem;">
+        <div style="font-size:2rem; margin-bottom:0.8rem;">📅</div>
+        <h3>Activity Tracking</h3>
+        <p style="color:#6b7280; font-size:0.9rem; margin-top:0.5rem;">GitHub-style heatmap to track your daily learning streaks.</p>
+    </div>
+</div>
+{% endblock %}

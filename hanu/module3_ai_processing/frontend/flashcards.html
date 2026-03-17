@@ -1,0 +1,165 @@
+{% extends "module1_ui/frontend/base.html" %}
+{% block title %}Flashcards - {{ topic.topic_name }}{% endblock %}
+
+{% block content %}
+<div class="card" style="background: linear-gradient(135deg, #4facfe, #00f2fe); color:white;">
+    <h2>🃏 Flashcards: {{ topic.topic_name }}</h2>
+    <p style="opacity:0.9;">Click a card to flip it. Mark as Known or Review Later.</p>
+</div>
+
+{% if cards %}
+<!-- Progress Bar -->
+<div class="card" style="padding:1.2rem;">
+    <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+        <span style="font-weight:700;">Progress</span>
+        <span id="progressText" style="color:#667eea; font-weight:700;">0 / {{ cards|length }} known</span>
+    </div>
+    <div style="background:#e0e0e0; border-radius:10px; height:12px;">
+        <div id="progressBar" style="width:0%; background:linear-gradient(135deg,#4facfe,#00f2fe); height:12px; border-radius:10px; transition:width 0.4s;"></div>
+    </div>
+</div>
+
+<!-- Card Navigator -->
+<div class="card" style="text-align:center;">
+    <p style="color:#888; margin-bottom:1rem;">Card <span id="cardNum">1</span> of {{ cards|length }}</p>
+
+    <!-- Flashcard -->
+    <div style="perspective:1000px; margin: 0 auto; width:100%; max-width:600px; height:220px; cursor:pointer;" onclick="flipCard()">
+        <div id="flashcard" style="position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform 0.6s;">
+            <!-- Front -->
+            <div style="position:absolute; width:100%; height:100%; backface-visibility:hidden; background:linear-gradient(135deg,#667eea,#764ba2); border-radius:16px; display:flex; align-items:center; justify-content:center; padding:2rem;">
+                <div>
+                    <div style="color:rgba(255,255,255,0.7); font-size:0.85rem; margin-bottom:0.5rem;">❓ QUESTION</div>
+                    <div id="frontText" style="color:white; font-size:1.2rem; font-weight:700; line-height:1.5;"></div>
+                </div>
+            </div>
+            <!-- Back -->
+            <div style="position:absolute; width:100%; height:100%; backface-visibility:hidden; transform:rotateY(180deg); background:linear-gradient(135deg,#f093fb,#f5576c); border-radius:16px; display:flex; align-items:center; justify-content:center; padding:2rem;">
+                <div>
+                    <div style="color:rgba(255,255,255,0.7); font-size:0.85rem; margin-bottom:0.5rem;">💡 ANSWER</div>
+                    <div id="backText" style="color:white; font-size:1.1rem; line-height:1.6;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <p style="color:#aaa; font-size:0.85rem; margin-top:0.8rem;">👆 Click card to flip</p>
+
+    <!-- Action Buttons -->
+    <div style="display:flex; gap:1rem; justify-content:center; margin-top:1.5rem; flex-wrap:wrap;">
+        <button onclick="prevCard()" class="btn btn-secondary" style="padding:0.6rem 1.5rem;">← Prev</button>
+        <button onclick="markKnown()" id="knownBtn" class="btn" style="background:linear-gradient(135deg,#27ae60,#2ecc71); padding:0.6rem 1.5rem;">✅ Known</button>
+        <button onclick="markReview()" id="reviewBtn" class="btn" style="background:linear-gradient(135deg,#f39c12,#e67e22); padding:0.6rem 1.5rem;">🔄 Review</button>
+        <button onclick="nextCard()" class="btn btn-secondary" style="padding:0.6rem 1.5rem;">Next →</button>
+    </div>
+</div>
+
+<!-- All Cards Grid -->
+<div class="card">
+    <h3>📋 All Cards</h3>
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:1rem; margin-top:1rem;">
+        {% for card in cards %}
+        <div id="card_{{ loop.index0 }}" onclick="goToCard({{ loop.index0 }})"
+             style="padding:1rem; border-radius:12px; border:2px solid #e0e0e0; cursor:pointer; transition:all 0.2s;"
+             onmouseover="this.style.borderColor='#667eea'" onmouseout="this.style.borderColor=this.dataset.color||'#e0e0e0'"
+             data-color="#e0e0e0">
+            <div style="font-size:0.75rem; color:#888; margin-bottom:4px;">Card {{ loop.index }}</div>
+            <div style="font-weight:600; color:#333;">{{ card.front }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card" style="text-align:center;">
+    <a href="{{ url_for('module3.view_explanation', topic_id=topic.id) }}" class="btn btn-secondary">📖 Back to Explanation</a>
+    <a href="{{ url_for('module3.quiz', topic_id=topic.id) }}" class="btn" style="background:linear-gradient(135deg,#f093fb,#f5576c);">🧠 Take Quiz</a>
+    <a href="{{ url_for('module3.flashcards', topic_id=topic.id) }}" class="btn" style="background:linear-gradient(135deg,#4facfe,#00f2fe);">🔄 Regenerate</a>
+</div>
+
+<script>
+const cards = {{ cards | tojson }};
+let current = 0;
+let flipped = false;
+const known = new Set();
+const review = new Set();
+const total = cards.length;
+
+function loadCard(index) {
+    flipped = false;
+    document.getElementById('flashcard').style.transform = 'rotateY(0deg)';
+    document.getElementById('frontText').textContent = cards[index].front;
+    document.getElementById('backText').textContent = cards[index].back;
+    document.getElementById('cardNum').textContent = index + 1;
+
+    // Update known/review button states
+    const kb = document.getElementById('knownBtn');
+    const rb = document.getElementById('reviewBtn');
+    kb.style.opacity = known.has(index) ? '0.5' : '1';
+    rb.style.opacity = review.has(index) ? '0.5' : '1';
+}
+
+function flipCard() {
+    flipped = !flipped;
+    document.getElementById('flashcard').style.transform = flipped ? 'rotateY(180deg)' : 'rotateY(0deg)';
+}
+
+function nextCard() { current = (current + 1) % total; loadCard(current); }
+function prevCard() { current = (current - 1 + total) % total; loadCard(current); }
+function goToCard(i) { current = i; loadCard(i); window.scrollTo(0, 300); }
+
+function markKnown() {
+    known.add(current);
+    review.delete(current);
+    updateCardGrid(current, '#27ae60', '✅');
+    updateProgress();
+    setTimeout(nextCard, 400);
+}
+
+function markReview() {
+    review.add(current);
+    known.delete(current);
+    updateCardGrid(current, '#f39c12', '🔄');
+    updateProgress();
+    setTimeout(nextCard, 400);
+}
+
+function updateCardGrid(index, color, icon) {
+    const el = document.getElementById('card_' + index);
+    el.style.borderColor = color;
+    el.style.background = color + '15';
+    el.dataset.color = color;
+    const badge = el.querySelector('.status-badge') || document.createElement('span');
+    badge.className = 'status-badge';
+    badge.style.cssText = 'font-size:0.75rem; float:right;';
+    badge.textContent = icon;
+    if (!el.querySelector('.status-badge')) el.appendChild(badge);
+}
+
+function updateProgress() {
+    const pct = (known.size / total) * 100;
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressText').textContent = `${known.size} / ${total} known`;
+    if (known.size === total) {
+        document.getElementById('progressText').textContent = '🎉 All cards known!';
+    }
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') nextCard();
+    else if (e.key === 'ArrowLeft') prevCard();
+    else if (e.key === ' ') { e.preventDefault(); flipCard(); }
+    else if (e.key === 'k') markKnown();
+    else if (e.key === 'r') markReview();
+});
+
+loadCard(0);
+</script>
+
+{% else %}
+<div class="card" style="text-align:center;">
+    <p>❌ Could not generate flashcards. Please try again.</p>
+    <a href="{{ url_for('module3.view_explanation', topic_id=topic.id) }}" class="btn">Back to Explanation</a>
+</div>
+{% endif %}
+{% endblock %}

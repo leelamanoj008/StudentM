@@ -1,0 +1,129 @@
+{% extends "module1_ui/frontend/base.html" %}
+{% block title %}Profile — EduMind{% endblock %}
+{% block content %}
+
+<style>
+.stat-card {
+    background:#fff; border-radius:12px; padding:20px 16px;
+    text-align:center; border:1px solid #e2d9c8;
+    box-shadow:0 2px 10px rgba(15,27,45,0.06);
+}
+.stat-card .num { font-size:2rem; font-weight:700; color:#c9a84c; font-family:'Playfair Display',serif; }
+.stat-card .lbl { font-size:12px; color:#9ca3af; margin-top:4px; text-transform:uppercase; letter-spacing:0.5px; }
+.heatmap { display:flex; gap:3px; overflow-x:auto; padding:4px 0; }
+.hw { display:flex; flex-direction:column; gap:3px; }
+.hc { width:13px; height:13px; border-radius:3px; }
+.c0{background:#f0ece4;} .c1{background:#fde68a;} .c2{background:#fbbf24;} .c3{background:#d97706;} .c4{background:#92400e;}
+</style>
+
+<!-- Header Card -->
+<div class="card" style="display:flex; align-items:center; gap:24px; flex-wrap:wrap; border-left:4px solid #c9a84c;">
+    <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#0f1b2d,#1e3050);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:2rem;color:#c9a84c;font-weight:700;flex-shrink:0;">
+        {{ current_user.username[0].upper() }}
+    </div>
+    <div>
+        <h2 style="margin-bottom:4px;">{{ current_user.username }}</h2>
+        <p style="color:#6b7280; font-size:0.88rem; margin-bottom:4px;">{{ current_user.email }}</p>
+        <p style="font-size:0.88rem;">
+            <span style="background:#fef9ec; border:1px solid #c9a84c; color:#92700a; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600;">
+                {{ current_user.academic_level.replace('_',' ').title() }}
+            </span>
+            {% if current_user.board %}
+            <span style="background:#f0f4ff; border:1px solid #c7d2fe; color:#3730a3; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; margin-left:6px;">
+                {{ current_user.board }} · Class {{ current_user.class_grade }}
+            </span>
+            {% endif %}
+            {% if current_user.age %}
+            <span style="color:#9ca3af; font-size:12px; margin-left:8px;">Age {{ current_user.age }}</span>
+            {% endif %}
+        </p>
+        <p style="color:#9ca3af; font-size:12px; margin-top:6px;">Member since {{ current_user.created_at.strftime('%B %Y') }}</p>
+    </div>
+</div>
+
+<!-- Stats Row -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:14px; margin-bottom:2rem;">
+    <div class="stat-card">
+        <div class="num">{{ total_topics }}</div>
+        <div class="lbl">Topics Learned</div>
+    </div>
+    <div class="stat-card">
+        <div class="num">{{ active_days }}</div>
+        <div class="lbl">Active Days</div>
+    </div>
+    <div class="stat-card">
+        <div class="num">{{ max_streak }}</div>
+        <div class="lbl">Max Streak</div>
+    </div>
+</div>
+
+<!-- Activity Heatmap -->
+<div class="card">
+    <h3 style="margin-bottom:16px;">📅 Activity Calendar <span style="font-size:12px; color:#9ca3af; font-weight:400; font-family:'Inter',sans-serif;">— last 52 weeks</span></h3>
+    <div class="heatmap">
+        {% for week in calendar %}
+        <div class="hw">
+            {% for day in week %}
+            {% set c = day.count %}
+            <div class="hc {% if c==0 %}c0{% elif c<=2 %}c1{% elif c<=4 %}c2{% elif c<=7 %}c3{% else %}c4{% endif %}"
+                 title="{{ day.date }}: {{ c }} topic{{ 's' if c!=1 else '' }}"></div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+    <div style="display:flex; align-items:center; gap:5px; margin-top:10px; font-size:11px; color:#9ca3af;">
+        Less <div class="hc c0"></div><div class="hc c1"></div><div class="hc c2"></div><div class="hc c3"></div><div class="hc c4"></div> More
+    </div>
+</div>
+
+<!-- Update Form -->
+<div class="card">
+    <h3 style="margin-bottom:4px;">✏️ Update Profile</h3>
+    <p style="color:#9ca3af; font-size:0.85rem; margin-bottom:1rem;">Change your academic settings</p>
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}<div style="color:#22c55e; font-size:0.88rem; margin-bottom:12px; font-weight:600;">✓ {{ messages[0] }}</div>{% endif %}
+    {% endwith %}
+    <form method="POST">
+        <label>Academic Level</label>
+        <select name="academic_level" id="academic_level" onchange="toggleSchoolFields()">
+            <option value="elementary" {% if current_user.academic_level=='elementary' %}selected{% endif %}>Elementary School</option>
+            <option value="middle_school" {% if current_user.academic_level=='middle_school' %}selected{% endif %}>Middle School</option>
+            <option value="high_school" {% if current_user.academic_level=='high_school' %}selected{% endif %}>High School</option>
+            <option value="undergraduate" {% if current_user.academic_level=='undergraduate' %}selected{% endif %}>Undergraduate</option>
+            <option value="graduate" {% if current_user.academic_level=='graduate' %}selected{% endif %}>Graduate</option>
+        </select>
+
+        <label>Age</label>
+        <input type="number" name="age" min="5" max="100" value="{{ current_user.age or '' }}" placeholder="Your age">
+
+        <div id="school_fields">
+            <label>Board</label>
+            <select name="board" id="board_select">
+                <option value="">— Select Board —</option>
+                <option value="CBSE" {% if current_user.board=='CBSE' %}selected{% endif %}>CBSE</option>
+                <option value="ICSE" {% if current_user.board=='ICSE' %}selected{% endif %}>ICSE</option>
+                <option value="State Board" {% if current_user.board=='State Board' %}selected{% endif %}>State Board</option>
+            </select>
+
+            <label>Class</label>
+            <select name="class_grade" id="class_select">
+                <option value="">— Select Class —</option>
+                {% for i in range(1,13) %}
+                <option value="{{ i }}" {% if current_user.class_grade==i|string %}selected{% endif %}>Class {{ i }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <button type="submit" class="btn" style="margin-top:1.5rem; padding:0.8rem 2rem;">Save Changes →</button>
+    </form>
+</div>
+
+<script>
+const SL = ['elementary','middle_school','high_school'];
+function toggleSchoolFields(){
+    const v = document.getElementById('academic_level').value;
+    document.getElementById('school_fields').style.display = SL.includes(v)?'block':'none';
+}
+toggleSchoolFields();
+</script>
+{% endblock %}

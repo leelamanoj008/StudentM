@@ -1,0 +1,71 @@
+{% extends "module1_ui/frontend/base.html" %}
+
+{% block title %}{{ topic.topic_name }} - Explanation{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>{{ topic.topic_name }}</h2>
+    <p><strong>Academic Level:</strong> {{ topic.academic_level.replace('_', ' ').title() }}</p>
+
+    <!-- Feature 4: Difficulty Meter -->
+    {% set levels = ['elementary', 'middle_school', 'high_school', 'undergraduate', 'graduate'] %}
+    {% set difficulty = (levels.index(topic.academic_level) + 1) * 20 if topic.academic_level in levels else 60 %}
+    {% set colors = ['#27ae60', '#2ecc71', '#f39c12', '#e67e22', '#e74c3c'] %}
+    {% set color = colors[levels.index(topic.academic_level)] if topic.academic_level in levels else '#f39c12' %}
+    <div style="margin-top: 1rem;">
+        <strong>Difficulty:</strong>
+        <div style="background:#e0e0e0; border-radius:10px; height:12px; margin-top:6px; width:100%;">
+            <div style="width:{{ difficulty }}%; background:{{ color }}; height:12px; border-radius:10px; transition:width 1s;"></div>
+        </div>
+        <small style="color:{{ color }}">{{ topic.academic_level.replace('_',' ').title() }} Level — {{ difficulty }}%</small>
+    </div>
+</div>
+
+<div class="card">
+    <h3>AI-Generated Explanation</h3>
+    <div style="line-height: 1.8; white-space: pre-wrap;">{{ topic.explanation|safe }}</div>
+</div>
+
+<!-- Feature 2: Key Takeaways -->
+{% if summary %}
+<div class="card" style="background: linear-gradient(135deg, #e8f5e9, #f1f8e9); border-left: 4px solid #27ae60;">
+    <h3>💡 Key Takeaways</h3>
+    <ul style="line-height: 2;">
+        {% for point in summary %}
+        <li>{{ point }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<!-- Feature 3: Related Topics -->
+{% if related_topics %}
+<div class="card" style="background: linear-gradient(135deg, #e3f2fd, #f3e5f5); border-left: 4px solid #667eea;">
+    <h3>🔗 Related Topics to Explore</h3>
+    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem;">
+        {% for rt in related_topics %}
+        <form method="POST" action="{{ url_for('module3.generate_explanation') }}" style="margin:0;">
+            <input type="hidden" name="topic" value="{{ rt }}">
+            <button type="submit" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; padding: 0.4rem 1rem; border-radius: 20px; cursor: pointer; font-size: 0.9rem;">{{ rt }}</button>
+        </form>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <h3>Learning Tools</h3>
+    <a href="{{ url_for('module4.text_to_speech', topic_id=topic.id) }}" class="btn">🔊 Listen to Explanation</a>
+    <!-- Feature 1: Quiz Button -->
+    <a href="{{ url_for('module3.quiz', topic_id=topic.id) }}" class="btn" style="background: linear-gradient(135deg, #f093fb, #f5576c);">🧠 Take Quiz</a>
+    <a href="{{ url_for('module3.flashcards', topic_id=topic.id) }}" class="btn" style="background: linear-gradient(135deg, #4facfe, #00f2fe);">🃏 Flashcards</a>
+    <a href="{{ url_for('module2.topic_history') }}" class="btn" style="background: #95a5a6;">View History</a>
+    <a href="{{ url_for('module1.dashboard') }}" class="btn" style="background: #27ae60;">Learn Another Topic</a>
+</div>
+
+<div class="card" style="background: #e8f5e9;">
+    <h3>Key Points Summary</h3>
+    <p>This explanation has been tailored to your <strong>{{ topic.academic_level.replace('_', ' ').title() }}</strong> level.</p>
+    <p>Created: {{ topic.created_at.strftime('%B %d, %Y at %I:%M %p') }}</p>
+</div>
+{% endblock %}

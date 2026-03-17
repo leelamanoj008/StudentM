@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EduMind — Dashboard{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy:   #0f1b2d;
+            --navy2:  #162236;
+            --navy3:  #1e3050;
+            --gold:   #c9a84c;
+            --gold2:  #e8c96a;
+            --cream:  #f4f1eb;
+            --text:   #1a1a2e;
+            --muted:  #6b7280;
+            --border: #e2d9c8;
+            --white:  #ffffff;
+            --radius: 14px;
+            --shadow: 0 2px 16px rgba(15,27,45,0.08);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--cream);
+            color: var(--text);
+        }
+
+        /* ── TOP BAR ── */
+        .topbar {
+            position: fixed; top:0; left:0; right:0; height:60px;
+            background: var(--navy);
+            display: flex; align-items: center; padding: 0 24px;
+            z-index: 200;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+        }
+        .topbar .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.35rem;
+            color: var(--gold);
+            margin-right: 32px;
+            text-decoration: none;
+            letter-spacing: 0.5px;
+        }
+        .topbar .logo span { color: var(--white); }
+        .topbar-links { display:flex; gap:24px; flex:1; }
+        .topbar-links a {
+            color: #a8b4c4;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+        .topbar-links a:hover { color: var(--gold); }
+        .topbar-right { display:flex; align-items:center; gap:16px; margin-left:auto; }
+        .topbar-right .search-wrap { position:relative; }
+        .topbar-right .search-wrap input {
+            width:260px; padding:7px 12px 7px 34px;
+            background: var(--navy3); border:1px solid #2a4060;
+            border-radius:8px; color:#d0d8e4; font-size:13px;
+        }
+        .topbar-right .search-wrap input::placeholder { color:#5a7090; }
+        .topbar-right .search-wrap input:focus { outline:none; border-color:var(--gold); }
+        .search-ico { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:#5a7090; font-size:14px; }
+        .avatar-btn {
+            width:34px; height:34px; border-radius:50%;
+            background: linear-gradient(135deg,var(--gold),#b8922e);
+            display:flex; align-items:center; justify-content:center;
+            color:var(--navy); font-weight:700; font-size:14px; cursor:pointer;
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            position: fixed; left:0; top:60px;
+            width:230px; height:calc(100vh - 60px);
+            background: var(--navy2);
+            border-right: 1px solid #1e3050;
+            overflow-y: auto; padding: 24px 0;
+        }
+        .sidebar-section { margin-bottom:28px; }
+        .sidebar-label {
+            padding: 0 20px;
+            font-size: 10px; font-weight:700;
+            color: #4a6080;
+            text-transform: uppercase; letter-spacing:1px;
+            margin-bottom: 8px;
+        }
+        .sidebar-menu { list-style:none; }
+        .sidebar-menu li { margin:1px 0; }
+        .sidebar-menu a {
+            display: flex; align-items: center;
+            padding: 10px 20px;
+            color: #8a9bb0;
+            text-decoration: none;
+            font-size: 0.88rem; font-weight:500;
+            border-left: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .sidebar-menu a:hover { color: var(--gold2); background: rgba(201,168,76,0.06); }
+        .sidebar-menu a.active {
+            color: var(--gold);
+            background: rgba(201,168,76,0.10);
+            border-left-color: var(--gold);
+        }
+        .s-icon { margin-right:10px; font-size:16px; }
+
+        /* ── MAIN ── */
+        .main {
+            margin-left: 230px;
+            margin-top: 60px;
+            padding: 28px;
+            min-height: calc(100vh - 60px);
+        }
+        .content-wrapper { display:flex; gap:24px; }
+        .center-panel { flex:1; min-width:0; }
+        .right-panel { width:300px; flex-shrink:0; }
+
+        /* ── PANEL CARD ── */
+        .panel-card {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 22px 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+        .panel-card h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.05rem;
+            color: var(--navy);
+            margin-bottom: 14px;
+        }
+
+        /* ── FLASH ── */
+        .flash {
+            padding: 10px 16px; border-radius:8px;
+            background: linear-gradient(135deg,#e74c3c,#c0392b);
+            color:white; font-weight:500; font-size:0.88rem;
+            margin-bottom:12px; border-left:4px solid #922b21;
+        }
+
+        /* ── BUTTONS ── */
+        .btn {
+            display:inline-block; padding:9px 20px;
+            border:none; border-radius:8px;
+            font-weight:600; font-size:0.88rem;
+            cursor:pointer; text-decoration:none;
+            transition:all 0.2s; letter-spacing:0.3px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg,var(--gold),#b8922e);
+            color: var(--navy);
+        }
+        .btn-primary:hover { transform:translateY(-2px); box-shadow:0 6px 18px rgba(201,168,76,0.35); }
+        .btn-secondary { background:#f0ece4; color:var(--navy); }
+        .btn-secondary:hover { background:#e5e0d5; }
+
+        /* ── INPUTS ── */
+        input, select, textarea {
+            width:100%; padding:9px 12px;
+            border:1.5px solid var(--border); border-radius:8px;
+            font-size:0.9rem; font-family:'Inter',sans-serif;
+            background:#fdfcf9; color:var(--text);
+            transition:border-color 0.2s, box-shadow 0.2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline:none; border-color:var(--gold);
+            box-shadow:0 0 0 3px rgba(201,168,76,0.15);
+        }
+        label {
+            display:block; margin-top:14px; margin-bottom:5px;
+            font-weight:600; font-size:0.8rem;
+            color:var(--navy); letter-spacing:0.4px; text-transform:uppercase;
+        }
+
+        /* ── RESPONSIVE ── */
+        @media(max-width:1100px){ .right-panel{display:none;} }
+        @media(max-width:768px){
+            .sidebar{transform:translateX(-100%);}
+            .main{margin-left:0;}
+        }
+    </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<nav class="topbar">
+    <a class="logo" href="{{ url_for('module1.home') }}">Edu<span>Mind</span></a>
+    <div class="topbar-links">
+        <a href="{{ url_for('module1.dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('module2.topic_history') }}">My Topics</a>
+        <a href="{{ url_for('module5.reminders') }}">Reminders</a>
+        <a href="{{ url_for('module5.study_planner') }}">Planner</a>
+    </div>
+    <div class="topbar-right">
+        <div class="search-wrap">
+            <span class="search-ico">🔍</span>
+            <input type="text" placeholder="Search topics…">
+        </div>
+        {% if current_user.is_authenticated %}
+        <div class="avatar-btn" title="{{ current_user.username }}">{{ current_user.username[0].upper() }}</div>
+        {% endif %}
+    </div>
+</nav>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <div class="sidebar-section">
+        <div class="sidebar-label">Main</div>
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('module1.dashboard') }}" class="{% if request.endpoint=='module1.dashboard' %}active{% endif %}">
+                <span class="s-icon">📊</span> Dashboard
+            </a></li>
+        </ul>
+    </div>
+    {% if current_user.is_authenticated %}
+    <div class="sidebar-section">
+        <div class="sidebar-label">Learning</div>
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('module1.dashboard') }}"><span class="s-icon">🤖</span> AI Assistant</a></li>
+            <li><a href="{{ url_for('module2.topic_history') }}" class="{% if request.endpoint=='module2.topic_history' %}active{% endif %}"><span class="s-icon">📚</span> History</a></li>
+            <li><a href="{{ url_for('module5.reminders') }}" class="{% if request.endpoint=='module5.reminders' %}active{% endif %}"><span class="s-icon">⏰</span> Reminders</a></li>
+            <li><a href="{{ url_for('module5.study_planner') }}" class="{% if request.endpoint=='module5.study_planner' %}active{% endif %}"><span class="s-icon">📋</span> Planner</a></li>
+        </ul>
+    </div>
+    <div class="sidebar-section">
+        <div class="sidebar-label">Account</div>
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('module2.profile') }}" class="{% if request.endpoint=='module2.profile' %}active{% endif %}"><span class="s-icon">👤</span> Profile</a></li>
+            <li><a href="{{ url_for('module1.logout') }}"><span class="s-icon">🚪</span> Logout</a></li>
+        </ul>
+    </div>
+    {% endif %}
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="flash">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+</main>
+</body>
+</html>

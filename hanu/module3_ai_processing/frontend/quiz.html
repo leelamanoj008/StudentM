@@ -1,0 +1,100 @@
+{% extends "module1_ui/frontend/base.html" %}
+{% block title %}Quiz - {{ topic.topic_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>🧠 Quiz: {{ topic.topic_name }}</h2>
+    <p><strong>Academic Level:</strong> {{ topic.academic_level.replace('_', ' ').title() }}</p>
+</div>
+
+{% if questions %}
+<form id="quizForm">
+    {% for q in questions %}
+    <div class="card" id="q{{ loop.index0 }}" style="border-left: 4px solid #667eea;">
+        <h3>Q{{ loop.index }}. {{ q.question }}</h3>
+        <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.8rem;">
+            {% for opt in q.options %}
+            <label style="cursor:pointer; padding: 0.6rem 1rem; border-radius: 8px; border: 2px solid #e0e0e0; display:flex; align-items:center; gap:0.5rem;"
+                   id="label_{{ loop.index0 }}_{{ loop.index0 }}">
+                <input type="radio" name="q{{ loop.index0 }}" value="{{ loop.index0 }}"
+                       data-correct="{{ q.answer }}" data-qindex="{{ loop.index0 }}"
+                       style="accent-color: #667eea;">
+                {{ opt }}
+            </label>
+            {% endfor %}
+        </div>
+        <div id="feedback{{ loop.index0 }}" style="margin-top:0.5rem; font-weight:600; display:none;"></div>
+    </div>
+    {% endfor %}
+
+    <div class="card" style="text-align:center;">
+        <button type="button" id="submitBtn" class="btn" style="font-size:1.1rem; padding: 0.8rem 2rem;">
+            ✅ Submit Quiz
+        </button>
+    </div>
+</form>
+
+<div id="result" class="card" style="display:none; text-align:center; background: linear-gradient(135deg, #e8f5e9, #f1f8e9);">
+    <h2 id="scoreText"></h2>
+    <p id="scoreMsg" style="font-size:1.1rem;"></p>
+    <a href="{{ url_for('module3.view_explanation', topic_id=topic.id) }}" class="btn" style="background:#667eea;">📖 Back to Explanation</a>
+    <a href="{{ url_for('module3.quiz', topic_id=topic.id) }}" class="btn" style="background:#f5576c;">🔄 Retake Quiz</a>
+</div>
+
+{% else %}
+<div class="card" style="text-align:center;">
+    <p>❌ Could not generate quiz. Please try again.</p>
+    <a href="{{ url_for('module3.view_explanation', topic_id=topic.id) }}" class="btn">Back to Explanation</a>
+</div>
+{% endif %}
+
+<script>
+const total = {{ questions|length }};
+
+document.querySelectorAll('input[type=radio]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        const qIndex = this.dataset.qindex;
+        const correct = parseInt(this.dataset.correct);
+        const selected = parseInt(this.value);
+        const feedback = document.getElementById('feedback' + qIndex);
+        const labels = document.querySelectorAll(`input[name="q${qIndex}"]`);
+
+        labels.forEach((r, i) => {
+            const lbl = r.parentElement;
+            lbl.style.border = '2px solid #e0e0e0';
+            lbl.style.background = '';
+            if (i === correct) {
+                lbl.style.border = '2px solid #27ae60';
+                lbl.style.background = '#e8f5e9';
+            }
+            if (i === selected && selected !== correct) {
+                lbl.style.border = '2px solid #e74c3c';
+                lbl.style.background = '#fdecea';
+            }
+        });
+
+        feedback.style.display = 'block';
+        feedback.textContent = selected === correct ? '✅ Correct!' : '❌ Wrong!';
+        feedback.style.color = selected === correct ? '#27ae60' : '#e74c3c';
+    });
+});
+
+document.getElementById('submitBtn').addEventListener('click', function() {
+    let score = 0;
+    for (let i = 0; i < total; i++) {
+        const selected = document.querySelector(`input[name="q${i}"]:checked`);
+        if (selected && parseInt(selected.value) === parseInt(selected.dataset.correct)) score++;
+    }
+    document.getElementById('quizForm').style.display = 'none';
+    const result = document.getElementById('result');
+    result.style.display = 'block';
+    document.getElementById('scoreText').textContent = `You scored ${score} / ${total}`;
+    const pct = (score / total) * 100;
+    let msg = pct === 100 ? '🏆 Perfect! Excellent work!' :
+              pct >= 80  ? '🎉 Great job! Almost perfect!' :
+              pct >= 60  ? '👍 Good effort! Review the explanation.' :
+                           '📖 Keep studying! Try again after reviewing.';
+    document.getElementById('scoreMsg').textContent = msg;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends "module1_ui/frontend/base.html" %}
+
+{% block title %}Audio Learning - {{ topic.topic_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>🔊 Audio Learning</h2>
+    <h3>{{ topic.topic_name }}</h3>
+</div>
+
+<div class="card" style="text-align: center;">
+    <div style="margin-bottom: 1.5rem;">
+        <label style="font-weight: 600; margin-right: 0.5rem;">🌐 Language:</label>
+        <select id="langSelect" style="padding: 0.5rem 1rem; border-radius: 8px; border: 2px solid #667eea; font-size: 1rem;">
+            <option value="en-US">🇺🇸 English</option>
+            <option value="hi-IN">🇮🇳 Hindi</option>
+            <option value="te-IN">🇮🇳 Telugu</option>
+        </select>
+    </div>
+
+    <div style="padding: 1rem;">
+        <button id="playBtn" class="btn" style="font-size: 1.2rem; padding: 1rem 2rem; margin: 0.5rem;">▶️ Play Audio</button>
+        <button id="pauseBtn" class="btn btn-secondary" style="font-size: 1.2rem; padding: 1rem 2rem; margin: 0.5rem; display: none;">⏸️ Pause</button>
+        <button id="stopBtn" class="btn" style="font-size: 1.2rem; padding: 1rem 2rem; margin: 0.5rem; background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">⏹️ Stop</button>
+    </div>
+
+    <div id="status" style="margin-top: 1rem; font-size: 1.1rem; color: #667eea; font-weight: 600;"></div>
+
+    <audio id="audioPlayer" controls style="display:none; margin-top: 1rem; width: 80%;"></audio>
+
+    <div style="margin-top: 1.5rem; padding: 1rem; background: #f0f0f0; border-radius: 8px;">
+        <p style="margin: 0.5rem 0;"><strong>Speed:</strong></p>
+        <input type="range" id="rateControl" min="0.5" max="2" step="0.1" value="0.9" style="width: 300px;">
+        <span id="rateValue">0.9x</span>
+    </div>
+</div>
+
+<div class="card">
+    <h3>Explanation Text</h3>
+    <div id="explanationText" style="line-height: 1.8;">{{ topic.explanation|safe }}</div>
+    <div id="cleanText" style="display: none;">{{ topic.explanation|striptags }}</div>
+</div>
+
+<div class="card">
+    <a href="{{ url_for('module2.view_topic', topic_id=topic.id) }}" class="btn btn-secondary">Back to Topic</a>
+    <a href="{{ url_for('module1.dashboard') }}" class="btn btn-success">Dashboard</a>
+</div>
+
+<script>
+const playBtn = document.getElementById('playBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const stopBtn = document.getElementById('stopBtn');
+const status = document.getElementById('status');
+const rateControl = document.getElementById('rateControl');
+const rateValue = document.getElementById('rateValue');
+const langSelect = document.getElementById('langSelect');
+const cleanText = document.getElementById('cleanText').textContent.trim();
+
+rateControl.addEventListener('input', () => rateValue.textContent = rateControl.value + 'x');
+
+// --- Web Speech API (English) ---
+let synth = window.speechSynthesis;
+let utterance = null;
+let isPaused = false;
+
+// --- HTML Audio (Hindi/Telugu via Google TTS) ---
+let audio = new Audio();
+
+function stopAll() {
+    synth.cancel();
+    audio.pause();
+    audio.src = '';
+    const audioPlayer = document.getElementById('audioPlayer');
+    audioPlayer.pause();
+    audioPlayer.src = '';
+    audioPlayer.style.display = 'none';
+    isPaused = false;
+    utterance = null;
+    playBtn.style.display = 'inline-block';
+    pauseBtn.style.display = 'none';
+}
+
+async function playGoogleTTS(text, lang) {
+    playBtn.style.display = 'none';
+    pauseBtn.style.display = 'none';
+
+    // Animated loading dots
+    let dots = 0;
+    const loadingTimer = setInterval(() => {
+        dots = (dots + 1) % 4;
+        status.textContent = '⏳ Generating audio' + '.'.repeat(dots);
+    }, 500);
+
+    try {
+        const url = `/api/tts?text=${encodeURIComponent(text)}&lang=${lang}`;
+        const response = await fetch(url);
+        clearInterval(loadingTimer);
+
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.error || 'Server error');
+        }
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+
+        audio = new Audio(blobUrl);
+        audio.playbackRate = parseFloat(rateControl.value);
+        audio.volume = 1.0;
+
+        // Show native audio controls as fallback
+        const audioPlayer = document.getElementById('audioPlayer');
+        audioPlayer.src = blobUrl;
+        audioPlayer.style.display = 'block';
+        audioPlayer.playbackRate = parseFloat(rateControl.value);
+
+        audio.onplay = () => { status.textContent = '🎵 Playing...'; pauseBtn.style.display = 'inline-block'; };
+        audio.onended = () => { status.textContent = '✅ Finished'; playBtn.style.display = 'inline-block'; pauseBtn.style.display = 'none'; URL.revokeObjectURL(blobUrl); audioPlayer.style.display = 'none'; };
+        audio.onerror = () => { status.textContent = '❌ Audio failed'; playBtn.style.display = 'inline-block'; pauseBtn.style.display = 'none'; };
+        await audio.play();
+        audioPlayer.play();
+    } catch(e) {
+        clearInterval(loadingTimer);
+        status.textContent = '❌ Error: ' + e.message;
+        playBtn.style.display = 'inline-block';
+        pauseBtn.style.display = 'none';
+    }
+}
+
+function playWebSpeech(text) {
+    synth.cancel();
+    utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = parseFloat(rateControl.value);
+    utterance.pitch = 1;
+    utterance.volume = 1;
+    utterance.lang = 'en-US';
+    utterance.onstart = () => { status.textContent = '🎵 Playing...'; playBtn.style.display = 'none'; pauseBtn.style.display = 'inline-block'; };
+    utterance.onend = () => { status.textContent = '✅ Finished'; playBtn.style.display = 'inline-block'; pauseBtn.style.display = 'none'; isPaused = false; };
+    utterance.onerror = (e) => { status.textContent = '❌ Error: ' + e.error; playBtn.style.display = 'inline-block'; pauseBtn.style.display = 'none'; };
+    synth.speak(utterance);
+}
+
+playBtn.addEventListener('click', function() {
+    const lang = langSelect.value;
+
+    // Resume paused Web Speech
+    if (isPaused && utterance && lang === 'en-US') {
+        synth.resume(); isPaused = false;
+        status.textContent = '🎵 Playing...';
+        playBtn.style.display = 'none'; pauseBtn.style.display = 'inline-block';
+        return;
+    }
+
+    stopAll();
+
+    if (lang === 'en-US') {
+        playWebSpeech(cleanText);
+    } else {
+        const gttsLang = lang === 'hi-IN' ? 'hi' : 'te';
+        playGoogleTTS(cleanText, gttsLang);
+    }
+});
+
+pauseBtn.addEventListener('click', function() {
+    const lang = langSelect.value;
+    if (lang === 'en-US' && synth.speaking && !synth.paused) {
+        synth.pause(); isPaused = true;
+        playBtn.style.display = 'inline-block'; pauseBtn.style.display = 'none';
+        status.textContent = '⏸️ Paused';
+    } else if (lang !== 'en-US' && !audio.paused) {
+        audio.pause();
+        playBtn.style.display = 'inline-block'; pauseBtn.style.display = 'none';
+        status.textContent = '⏸️ Paused';
+    }
+});
+
+stopBtn.addEventListener('click', function() {
+    stopAll();
+    status.textContent = '⏹️ Stopped';
+});
+</script>
+{% endblock %}

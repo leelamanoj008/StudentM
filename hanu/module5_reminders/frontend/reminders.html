@@ -1,0 +1,158 @@
+{% extends "module1_ui/frontend/base.html" %}
+{% block title %}Learning Reminders{% endblock %}
+
+{% block content %}
+<div class="card" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white;">
+    <h2>⏰ Learning Reminders</h2>
+    <p style="opacity:0.9;">Stay consistent — set reminders for your study sessions!</p>
+</div>
+
+<!-- Create Reminder -->
+<div class="card">
+    <h3>➕ Create New Reminder</h3>
+
+    <!-- Quick Buttons -->
+    <div style="margin: 1rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem;">
+        <button onclick="setQuick(1,'Study Session')" class="qbtn" style="background:#667eea;">📚 In 1 Hour</button>
+        <button onclick="setQuick(2,'Revision Time')" class="qbtn" style="background:#f093fb;">📝 In 2 Hours</button>
+        <button onclick="setQuickTomorrow(8,'Morning Study')" class="qbtn" style="background:#4facfe;">🌅 Tomorrow 8AM</button>
+        <button onclick="setQuickTomorrow(20,'Evening Revision')" class="qbtn" style="background:#fa709a;">🌙 Tomorrow 8PM</button>
+    </div>
+
+    <form method="POST" action="{{ url_for('module5.add_reminder') }}">
+        <label>Reminder Type</label>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin: 0.5rem 0 1rem;">
+            {% for t, icon, color in [('study','📚','#667eea'),('revision','📝','#f093fb'),('quiz','🧠','#fa709a'),('break','☕','#4facfe')] %}
+            <label style="cursor:pointer;">
+                <input type="radio" name="reminder_type" value="{{ t }}" {% if t=='study' %}checked{% endif %} style="display:none;" class="type-radio">
+                <span class="type-badge" style="padding:0.4rem 1rem; border-radius:20px; border:2px solid {{ color }}; color:{{ color }}; font-weight:600; font-size:0.9rem;">{{ icon }} {{ t.title() }}</span>
+            </label>
+            {% endfor %}
+        </div>
+
+        <label>Message</label>
+        <input type="text" name="message" id="msgInput" placeholder="e.g., Review Photosynthesis notes" required>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+            <div>
+                <label>Date</label>
+                <input type="date" name="scheduled_date" id="dateInput" required>
+            </div>
+            <div>
+                <label>Time</label>
+                <input type="time" name="scheduled_time" id="timeInput" required>
+            </div>
+        </div>
+
+        <button type="submit" class="btn" style="margin-top:1rem; width:100%;">⏰ Set Reminder</button>
+    </form>
+</div>
+
+<!-- Reminders List -->
+<div class="card">
+    <h3>📋 Your Reminders
+        <span style="background:#667eea; color:white; border-radius:12px; padding:2px 10px; font-size:0.85rem; margin-left:8px;">{{ reminders|list|length }}</span>
+    </h3>
+
+    {% if reminders %}
+    <div style="display:flex; flex-direction:column; gap:1rem; margin-top:1rem;">
+        {% for r in reminders %}
+        {% set is_past = r.scheduled_time < now %}
+        {% set msg = r.message %}
+        {% set rtype = 'study' %}
+        {% if '[STUDY]' in msg %}{% set rtype = 'study' %}
+        {% elif '[REVISION]' in msg %}{% set rtype = 'revision' %}
+        {% elif '[QUIZ]' in msg %}{% set rtype = 'quiz' %}
+        {% elif '[BREAK]' in msg %}{% set rtype = 'break' %}{% endif %}
+
+        {% set icons = {'study':'📚','revision':'📝','quiz':'🧠','break':'☕'} %}
+        {% set colors = {'study':'#667eea','revision':'#f093fb','quiz':'#fa709a','break':'#4facfe'} %}
+
+        <div style="border-left: 4px solid {{ colors.get(rtype,'#667eea') }}; padding:1rem 1.2rem; background:{% if r.is_sent %}#f0fff4{% elif is_past %}#fff5f5{% else %}#f8f9ff{% endif %}; border-radius:0 12px 12px 0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <div>
+                <div style="font-size:1.1rem; font-weight:700; color:#333;">
+                    {{ icons.get(rtype,'📚') }} {{ msg.split('] ')[-1] if ']' in msg else msg }}
+                </div>
+                <div style="font-size:0.85rem; color:#888; margin-top:4px;">
+                    🕐 {{ r.scheduled_time.strftime('%b %d, %Y at %I:%M %p') }}
+                </div>
+                {% if not r.is_sent and not is_past %}
+                <div class="countdown" data-time="{{ r.scheduled_time.isoformat() }}" style="font-size:0.85rem; color:{{ colors.get(rtype,'#667eea') }}; font-weight:600; margin-top:4px;"></div>
+                {% endif %}
+            </div>
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+                <span style="padding:0.3rem 0.8rem; border-radius:12px; font-size:0.8rem; font-weight:600;
+                    background:{% if r.is_sent %}#d4edda; color:#155724{% elif is_past %}#f8d7da; color:#721c24{% else %}#fff3cd; color:#856404{% endif %};">
+                    {% if r.is_sent %}✅ Done{% elif is_past %}⚠️ Overdue{% else %}⏳ Pending{% endif %}
+                </span>
+                <a href="{{ url_for('module5.delete_reminder', reminder_id=r.id) }}"
+                   onclick="return confirm('Delete this reminder?')"
+                   style="background:#e74c3c; color:white; border:none; padding:0.3rem 0.8rem; border-radius:8px; text-decoration:none; font-size:0.85rem;">🗑️</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center; padding:2rem; color:#aaa;">
+        <div style="font-size:3rem;">⏰</div>
+        <p style="margin-top:0.5rem;">No reminders yet. Create one to stay on track!</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.qbtn { color:white; border:none; padding:0.4rem 1rem; border-radius:20px; cursor:pointer; font-weight:600; font-size:0.85rem; }
+.qbtn:hover { opacity:0.85; }
+.type-radio:checked + .type-badge { color:white !important; background: currentColor; }
+input[type="radio"].type-radio:checked + .type-badge { filter: brightness(1.1); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+</style>
+
+<script>
+// Quick set helpers
+function setQuick(hours, msg) {
+    const d = new Date(Date.now() + hours * 3600000);
+    document.getElementById('dateInput').value = d.toISOString().split('T')[0];
+    document.getElementById('timeInput').value = d.toTimeString().slice(0,5);
+    document.getElementById('msgInput').value = msg;
+}
+function setQuickTomorrow(hour, msg) {
+    const d = new Date(); d.setDate(d.getDate()+1); d.setHours(hour,0,0,0);
+    document.getElementById('dateInput').value = d.toISOString().split('T')[0];
+    document.getElementById('timeInput').value = String(hour).padStart(2,'0') + ':00';
+    document.getElementById('msgInput').value = msg;
+}
+
+// Type badge selection highlight
+document.querySelectorAll('.type-radio').forEach(r => {
+    r.addEventListener('change', function() {
+        document.querySelectorAll('.type-badge').forEach(b => b.style.background = '');
+        if (this.checked) this.nextElementSibling.style.background = this.nextElementSibling.style.borderColor.replace('rgb','rgba').replace(')',',0.15)');
+    });
+});
+
+// Countdown timers
+function updateCountdowns() {
+    document.querySelectorAll('.countdown').forEach(el => {
+        const target = new Date(el.dataset.time);
+        const diff = target - new Date();
+        if (diff <= 0) { el.textContent = '⚠️ Due now!'; return; }
+        const h = Math.floor(diff/3600000), m = Math.floor((diff%3600000)/60000), s = Math.floor((diff%60000)/1000);
+        el.textContent = `⏱️ ${h > 0 ? h+'h ' : ''}${m}m ${s}s remaining`;
+    });
+}
+updateCountdowns();
+setInterval(updateCountdowns, 1000);
+
+// Browser notifications
+if ('Notification' in window) Notification.requestPermission();
+function checkNotifications() {
+    document.querySelectorAll('.countdown').forEach(el => {
+        const diff = new Date(el.dataset.time) - new Date();
+        if (diff > 0 && diff < 60000 && Notification.permission === 'granted') {
+            new Notification('⏰ Study Reminder!', { body: el.closest('div').querySelector('div > div').textContent.trim() });
+        }
+    });
+}
+setInterval(checkNotifications, 30000);
+</script>
+{% endblock %}

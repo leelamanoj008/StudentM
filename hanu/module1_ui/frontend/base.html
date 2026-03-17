@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EduMind — AI Learning{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy:   #0f1b2d;
+            --navy2:  #162236;
+            --gold:   #c9a84c;
+            --gold2:  #e8c96a;
+            --cream:  #f8f5ef;
+            --text:   #1a1a2e;
+            --muted:  #6b7280;
+            --border: #e2d9c8;
+            --white:  #ffffff;
+            --radius: 14px;
+            --shadow: 0 4px 24px rgba(15,27,45,0.10);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--cream);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        /* NAV */
+        nav {
+            background: var(--navy);
+            padding: 0 2.5rem;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 16px rgba(0,0,0,0.25);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.45rem;
+            color: var(--gold);
+            letter-spacing: 0.5px;
+            text-decoration: none;
+        }
+        .logo span { color: var(--white); }
+        nav a {
+            color: #c8d0dc;
+            text-decoration: none;
+            margin: 0 0.9rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+            transition: color 0.2s;
+        }
+        nav a:hover { color: var(--gold); }
+        .font-toggle {
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            border-radius: 6px;
+            padding: 0.3rem 0.7rem;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 1rem;
+            transition: all 0.2s;
+        }
+        .font-toggle:hover { background: var(--gold); color: var(--navy); }
+        /* CONTAINER */
+        .container { max-width: 1100px; margin: 2.5rem auto; padding: 0 1.5rem; }
+        /* CARD */
+        .card {
+            background: var(--white);
+            padding: 2.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-bottom: 2rem;
+            animation: fadeUp 0.4s ease;
+        }
+        @keyframes fadeUp {
+            from { opacity:0; transform:translateY(18px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+        /* HEADINGS */
+        h1,h2,h3 { font-family:'Playfair Display',serif; color:var(--navy); }
+        h1 { font-size:2.4rem; }
+        h2 { font-size:1.9rem; margin-bottom:1rem; }
+        h3 { font-size:1.3rem; margin-bottom:0.75rem; }
+        /* BUTTONS */
+        .btn {
+            display: inline-block;
+            padding: 0.7rem 1.6rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+            letter-spacing: 0.3px;
+            background: linear-gradient(135deg, var(--gold) 0%, #b8922e 100%);
+            color: var(--navy);
+        }
+        .btn:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(201,168,76,0.35); }
+        .btn-secondary { background: var(--navy); color: var(--white); }
+        .btn-secondary:hover { box-shadow:0 6px 20px rgba(15,27,45,0.3); }
+        .btn-success { background: linear-gradient(135deg,#2ecc71,#27ae60); color:white; }
+        /* FLASH */
+        .flash {
+            padding: 0.9rem 1.2rem;
+            border-radius: 8px;
+            background: linear-gradient(135deg,#e74c3c,#c0392b);
+            color: white;
+            font-weight: 500;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            border-left: 4px solid #922b21;
+        }
+        /* INPUTS */
+        input, select, textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            margin: 0.4rem 0;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            background: #fdfcf9;
+            color: var(--text);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(201,168,76,0.15);
+        }
+        label {
+            display: block;
+            margin-top: 1rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--navy);
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+        /* DIVIDER */
+        hr { border:none; border-top:1px solid var(--border); margin:1.5rem 0; }
+        /* LINKS */
+        a { color: var(--gold); }
+        a:hover { color: #b8922e; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a class="logo" href="{{ url_for('module1.home') }}">Edu<span>Mind</span></a>
+        <div>
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('module1.dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('module2.profile') }}">Profile</a>
+                <a href="{{ url_for('module2.topic_history') }}">History</a>
+                <a href="{{ url_for('module5.reminders') }}">Reminders</a>
+                <a href="{{ url_for('module5.study_planner') }}">Planner</a>
+                <a href="{{ url_for('module1.logout') }}">Logout</a>
+            {% else %}
+                <a href="{{ url_for('module1.login') }}">Login</a>
+                <a href="{{ url_for('module1.register') }}">Register</a>
+            {% endif %}
+            <button class="font-toggle" onclick="toggleFont()" id="fontBtn">A+</button>
+        </div>
+    </nav>
+    <div class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </div>
+    <script>
+    const sizes=['1rem','1.15rem','1.3rem'];
+    let si=parseInt(localStorage.getItem('fsi')||'0');
+    function applyFont(){document.body.style.fontSize=sizes[si];document.getElementById('fontBtn').textContent=si===0?'A+':si===1?'A++':'A';}
+    function toggleFont(){si=(si+1)%sizes.length;localStorage.setItem('fsi',si);applyFont();}
+    applyFont();
+    </script>
+</body>
+</html>

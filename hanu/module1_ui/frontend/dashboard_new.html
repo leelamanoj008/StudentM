@@ -1,0 +1,190 @@
+{% extends "module1_ui/frontend/base_dashboard.html" %}
+{% block title %}Dashboard — EduMind{% endblock %}
+{% block content %}
+<div class="content-wrapper">
+
+    <!-- CENTER PANEL -->
+    <div class="center-panel">
+
+        <!-- Welcome -->
+        <div class="panel-card" style="border-left:4px solid #c9a84c;">
+            <h3 style="margin-bottom:4px;">Welcome back, {{ current_user.username }} 👋</h3>
+            <p style="color:#6b7280; font-size:0.88rem;">
+                {{ current_user.academic_level.replace('_',' ').title() }}
+                {% if current_user.board %}&nbsp;·&nbsp;<strong style="color:#c9a84c;">{{ current_user.board }} — Class {{ current_user.class_grade }}</strong>{% endif %}
+            </p>
+        </div>
+
+        <!-- Today's Learning -->
+        <div class="panel-card">
+            <h3>📅 Today's Learning</h3>
+            {% if today_topics %}
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
+                {% for t in today_topics %}
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#f8f5ef; border-radius:8px; border:1px solid #e2d9c8;">
+                    <div>
+                        <span style="font-weight:600; color:#0f1b2d; font-size:0.9rem;">{{ t.topic_name }}</span>
+                        <span style="font-size:11px; color:#9ca3af; margin-left:8px;">{{ t.created_at.strftime('%I:%M %p') }}</span>
+                    </div>
+                    <a href="{{ url_for('module3.view_explanation', topic_id=t.id) }}" style="font-size:12px; color:#c9a84c; text-decoration:none; font-weight:600;">Review →</a>
+                </div>
+                {% endfor %}
+            </div>
+            <p style="margin-top:12px; font-size:0.85rem; color:#c9a84c; font-weight:600;">✅ {{ today_topics|list|length }} topic{{ 's' if today_topics|list|length != 1 }} learned today</p>
+            {% else %}
+            <div style="text-align:center; padding:28px; color:#9ca3af;">
+                <div style="font-size:2.5rem;">📖</div>
+                <p style="margin-top:8px; font-size:0.9rem;">No topics yet today — start learning!</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- AI Assistant -->
+        <div class="panel-card">
+            <h3>🤖 AI Assistant</h3>
+            <p style="color:#6b7280; font-size:0.88rem; margin-bottom:16px;">Get explanations tailored to your level and board</p>
+            <form action="{{ url_for('module3.generate_explanation') }}" method="POST">
+                <label>Topic</label>
+                <input type="text" name="topic" id="topic_input" placeholder="e.g. Photosynthesis, Quadratic Equations, Newton's Laws…" required>
+                <label>Language</label>
+                <select name="explanation_lang">
+                    <option value="en">🇺🇸 English</option>
+                    <option value="hi">🇮🇳 Hindi</option>
+                    <option value="te">🇮🇳 Telugu</option>
+                </select>
+                <button type="submit" class="btn btn-primary" style="margin-top:16px; width:100%; padding:11px; font-size:0.95rem;">Generate Explanation →</button>
+            </form>
+        </div>
+
+        <!-- Syllabus Panel (school users with board set) -->
+        {% if is_school and board_syllabus %}
+        <div class="panel-card">
+            <h3>📚 {{ current_user.board }} · Class {{ current_user.class_grade }} Syllabus</h3>
+
+            {% if important_topics %}
+            <div style="margin:12px 0 16px;">
+                <p style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:#9ca3af; margin-bottom:8px;">⭐ Important Topics</p>
+                <div style="display:flex; flex-wrap:wrap; gap:7px;">
+                    {% for t in important_topics %}
+                    <span onclick="fillTopic('{{ t }}')"
+                          style="background:#fef9ec; border:1px solid #c9a84c; color:#92700a; padding:4px 12px; border-radius:20px; font-size:12px; cursor:pointer; font-weight:500; transition:all 0.2s;"
+                          onmouseover="this.style.background='#c9a84c';this.style.color='#0f1b2d';"
+                          onmouseout="this.style.background='#fef9ec';this.style.color='#92700a';">{{ t }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% for subject, topics in board_syllabus.items() %}
+            <details style="margin-top:10px; border:1px solid #e2d9c8; border-radius:10px; overflow:hidden;">
+                <summary style="padding:10px 16px; background:#f8f5ef; cursor:pointer; font-weight:600; font-size:0.88rem; color:#0f1b2d; list-style:none; display:flex; justify-content:space-between; align-items:center;">
+                    {{ subject }} <span style="color:#c9a84c; font-size:12px;">{{ topics|length }} topics ▾</span>
+                </summary>
+                <div style="padding:12px 16px; display:flex; flex-wrap:wrap; gap:7px; background:#fff;">
+                    {% for t in topics %}
+                    <span onclick="fillTopic('{{ t }}')"
+                          style="background:#f0f4ff; border:1px solid #c7d2fe; color:#3730a3; padding:4px 11px; border-radius:20px; font-size:12px; cursor:pointer;"
+                          onmouseover="this.style.background='#3730a3';this.style.color='#fff';"
+                          onmouseout="this.style.background='#f0f4ff';this.style.color='#3730a3';">{{ t }}</span>
+                    {% endfor %}
+                </div>
+            </details>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Quick Actions -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-top:4px;">
+            <div class="panel-card" style="background:linear-gradient(135deg,#0f1b2d,#1e3050); cursor:pointer; border:none;" onclick="window.location.href='{{ url_for('module2.topic_history') }}'">
+                <div style="font-size:1.8rem; margin-bottom:10px;">📚</div>
+                <h3 style="color:#c9a84c; font-size:1rem;">Learning History</h3>
+                <p style="color:#8a9bb0; font-size:0.82rem; margin-top:6px;">All your previously learned topics</p>
+            </div>
+            <div class="panel-card" style="background:linear-gradient(135deg,#0f1b2d,#1e3050); cursor:pointer; border:none;" onclick="window.location.href='{{ url_for('module2.profile') }}'">
+                <div style="font-size:1.8rem; margin-bottom:10px;">👤</div>
+                <h3 style="color:#c9a84c; font-size:1rem;">Profile</h3>
+                <p style="color:#8a9bb0; font-size:0.82rem; margin-top:6px;">Update your board, class & settings</p>
+            </div>
+            <div class="panel-card" style="background:linear-gradient(135deg,#0f1b2d,#1e3050); cursor:pointer; border:none;" onclick="window.location.href='{{ url_for('module5.reminders') }}'">
+                <div style="font-size:1.8rem; margin-bottom:10px;">⏰</div>
+                <h3 style="color:#c9a84c; font-size:1rem;">Reminders</h3>
+                <p style="color:#8a9bb0; font-size:0.82rem; margin-top:6px;">Set daily learning reminders</p>
+            </div>
+        </div>
+
+    </div><!-- /center-panel -->
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+
+        <!-- Suggested Topics (non-school or no board) -->
+        {% if not is_school or not board_syllabus %}
+        <div class="panel-card">
+            <h3>💡 Suggested Topics</h3>
+            <p style="color:#9ca3af; font-size:12px; margin-bottom:12px;">Based on your {{ current_user.academic_level.replace('_',' ').title() }} curriculum</p>
+            {% for topic in suggestions %}
+            <div onclick="fillTopic('{{ topic }}')"
+                 style="padding:9px 12px; background:#f8f5ef; border-radius:8px; margin-bottom:7px; cursor:pointer; border:1px solid #e2d9c8; font-size:0.87rem; color:#374151; transition:all 0.2s;"
+                 onmouseover="this.style.background='#fef9ec';this.style.borderColor='#c9a84c';"
+                 onmouseout="this.style.background='#f8f5ef';this.style.borderColor='#e2d9c8';">
+                💡 {{ topic }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Quick Stats -->
+        <div class="panel-card">
+            <h3>📊 Quick Stats</h3>
+            <div style="margin-top:8px;">
+                {% set rows = [
+                    ('Topics Today', today_topics|list|length, '#22c55e'),
+                    ('Total Topics', total_topics, '#c9a84c')
+                ] %}
+                {% for label, val, color in rows %}
+                <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f0ece4;">
+                    <span style="color:#6b7280; font-size:0.87rem;">{{ label }}</span>
+                    <strong style="color:{{ color }};">{{ val }}</strong>
+                </div>
+                {% endfor %}
+                {% if current_user.board %}
+                <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f0ece4;">
+                    <span style="color:#6b7280; font-size:0.87rem;">Board</span>
+                    <strong style="color:#0f1b2d;">{{ current_user.board }}</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f0ece4;">
+                    <span style="color:#6b7280; font-size:0.87rem;">Class</span>
+                    <strong style="color:#0f1b2d;">{{ current_user.class_grade }}</strong>
+                </div>
+                {% endif %}
+                {% if current_user.age %}
+                <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f0ece4;">
+                    <span style="color:#6b7280; font-size:0.87rem;">Age</span>
+                    <strong style="color:#0f1b2d;">{{ current_user.age }}</strong>
+                </div>
+                {% endif %}
+                <div style="display:flex; justify-content:space-between; padding:10px 0;">
+                    <span style="color:#6b7280; font-size:0.87rem;">Member Since</span>
+                    <strong style="color:#0f1b2d;">{{ current_user.created_at.strftime('%b %Y') }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tip -->
+        <div class="panel-card" style="background:linear-gradient(135deg,#0f1b2d,#162236); border:none;">
+            <h3 style="color:#c9a84c;">💡 Tip of the Day</h3>
+            <p style="margin-top:10px; line-height:1.65; color:#8a9bb0; font-size:0.87rem;">
+                Click any topic chip in the syllabus panel to instantly fill the AI assistant. Break big topics into smaller questions for deeper understanding.
+            </p>
+        </div>
+
+    </div><!-- /right-panel -->
+</div>
+
+<script>
+function fillTopic(t) {
+    document.getElementById('topic_input').value = t;
+    window.scrollTo({top:0, behavior:'smooth'});
+}
+</script>
+{% endblock %}

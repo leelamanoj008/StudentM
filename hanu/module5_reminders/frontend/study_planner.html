@@ -1,0 +1,144 @@
+{% extends "module1_ui/frontend/base.html" %}
+{% block title %}Study Planner{% endblock %}
+
+{% block content %}
+<div class="card" style="background: linear-gradient(135deg, #4facfe, #00f2fe); color: white;">
+    <h2>📋 Study Planner</h2>
+    <p style="opacity:0.9;">Plan your topics for any day — stay organized and focused!</p>
+</div>
+
+<!-- Date Selector -->
+<div class="card" style="padding: 1.5rem;">
+    <div style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+        <label style="margin:0; font-weight:700;">📅 Select Date:</label>
+        <input type="date" id="dateSelector" value="{{ plan_date }}"
+               style="width:auto; padding:0.5rem 1rem;"
+               onchange="window.location.href='/study-planner?date='+this.value">
+        <a href="{{ url_for('module5.study_planner', date=tomorrow) }}" class="btn" style="padding:0.5rem 1rem;">Tomorrow</a>
+        <a href="{{ url_for('module5.study_planner') }}" class="btn btn-secondary" style="padding:0.5rem 1rem;">Reset</a>
+    </div>
+</div>
+
+<!-- Planner Form -->
+<div class="card">
+    <h3>📝 Topics for {{ plan_date }}</h3>
+    <form method="POST" action="{{ url_for('module5.study_planner') }}">
+        <input type="hidden" name="plan_date" value="{{ plan_date }}">
+
+        <div style="overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse; margin-top:1rem;" id="planTable">
+                <thead>
+                    <tr style="background: linear-gradient(135deg, #667eea, #764ba2); color:white;">
+                        <th style="padding:0.8rem; text-align:left; border-radius:8px 0 0 0;">#</th>
+                        <th style="padding:0.8rem; text-align:left;">⏰ Time Slot</th>
+                        <th style="padding:0.8rem; text-align:left;">📚 Subject</th>
+                        <th style="padding:0.8rem; text-align:left;">📖 Topic</th>
+                        <th style="padding:0.8rem; text-align:center; border-radius:0 8px 0 0;">🗑️</th>
+                    </tr>
+                </thead>
+                <tbody id="topicRows">
+                    {% if plan and plan.topics %}
+                        {% for item in plan.topics %}
+                        <tr class="topic-row" style="border-bottom:1px solid #f0f0f0;">
+                            <td style="padding:0.6rem; color:#888; font-weight:600;">{{ loop.index }}</td>
+                            <td style="padding:0.6rem;">
+                                <input type="time" name="time_slot" value="{{ item.time_slot }}" style="width:130px; padding:0.4rem;">
+                            </td>
+                            <td style="padding:0.6rem;">
+                                <input type="text" name="subject" value="{{ item.subject }}" placeholder="e.g. Math" style="width:130px; padding:0.4rem;">
+                            </td>
+                            <td style="padding:0.6rem;">
+                                <input type="text" name="topic" value="{{ item.topic }}" placeholder="e.g. Algebra" style="padding:0.4rem;">
+                            </td>
+                            <td style="padding:0.6rem; text-align:center;">
+                                <button type="button" onclick="removeRow(this)" style="background:#e74c3c; color:white; border:none; border-radius:6px; padding:0.3rem 0.6rem; cursor:pointer;">✕</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr class="topic-row" style="border-bottom:1px solid #f0f0f0;">
+                            <td style="padding:0.6rem; color:#888; font-weight:600;">1</td>
+                            <td style="padding:0.6rem;"><input type="time" name="time_slot" style="width:130px; padding:0.4rem;"></td>
+                            <td style="padding:0.6rem;"><input type="text" name="subject" placeholder="e.g. Math" style="width:130px; padding:0.4rem;"></td>
+                            <td style="padding:0.6rem;"><input type="text" name="topic" placeholder="e.g. Algebra" style="padding:0.4rem;"></td>
+                            <td style="padding:0.6rem; text-align:center;"><button type="button" onclick="removeRow(this)" style="background:#e74c3c; color:white; border:none; border-radius:6px; padding:0.3rem 0.6rem; cursor:pointer;">✕</button></td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <button type="button" onclick="addRow()" class="btn btn-success" style="margin-top:1rem; padding:0.5rem 1.2rem;">+ Add Topic</button>
+
+        <label style="margin-top:1.5rem;">📝 Notes / Goals for the day</label>
+        <textarea name="notes" rows="3" placeholder="e.g. Focus on weak areas, complete 2 chapters...">{{ plan.notes if plan else '' }}</textarea>
+
+        <button type="submit" class="btn" style="margin-top:1rem; width:100%; font-size:1.1rem;">💾 Save Plan</button>
+    </form>
+</div>
+
+<!-- Saved Plan View with Done Toggle -->
+{% if plan and plan.topics %}
+<div class="card">
+    <h3>✅ Progress Tracker — {{ plan_date }}</h3>
+    {% set done_count = plan.topics | selectattr('done') | list | length %}
+    {% set total = plan.topics | length %}
+    <div style="margin: 0.5rem 0 1rem;">
+        <div style="background:#e0e0e0; border-radius:10px; height:14px;">
+            <div style="width:{{ (done_count/total*100)|int if total else 0 }}%; background: linear-gradient(135deg,#4facfe,#00f2fe); height:14px; border-radius:10px; transition:width 0.5s;"></div>
+        </div>
+        <small style="color:#667eea; font-weight:600;">{{ done_count }}/{{ total }} topics completed</small>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:0.6rem;">
+        {% for item in plan.topics %}
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:0.8rem 1rem;
+             background:{% if item.done %}#f0fff4{% else %}#f8f9ff{% endif %};
+             border-radius:10px; border-left:4px solid {% if item.done %}#27ae60{% else %}#667eea{% endif %};">
+            <div>
+                <span style="font-weight:700; {% if item.done %}text-decoration:line-through; color:#aaa;{% endif %}">
+                    {{ item.topic }}
+                </span>
+                <span style="font-size:0.82rem; color:#888; margin-left:8px;">{{ item.subject }} | {{ item.time_slot }}</span>
+            </div>
+            <a href="{{ url_for('module5.toggle_topic', plan_id=plan.id, index=loop.index0) }}"
+               style="padding:0.3rem 0.8rem; border-radius:8px; text-decoration:none; font-size:0.85rem; font-weight:600;
+               background:{% if item.done %}#e74c3c{% else %}#27ae60{% endif %}; color:white;">
+               {% if item.done %}↩ Undo{% else %}✓ Done{% endif %}
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if plan.notes %}
+    <div style="margin-top:1rem; padding:1rem; background:#fffde7; border-radius:8px; border-left:4px solid #f39c12;">
+        <strong>📝 Notes:</strong> {{ plan.notes }}
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<script>
+let rowCount = document.querySelectorAll('.topic-row').length;
+
+function addRow() {
+    rowCount++;
+    const tbody = document.getElementById('topicRows');
+    const tr = document.createElement('tr');
+    tr.className = 'topic-row';
+    tr.style.borderBottom = '1px solid #f0f0f0';
+    tr.innerHTML = `
+        <td style="padding:0.6rem; color:#888; font-weight:600;">${rowCount}</td>
+        <td style="padding:0.6rem;"><input type="time" name="time_slot" style="width:130px; padding:0.4rem;"></td>
+        <td style="padding:0.6rem;"><input type="text" name="subject" placeholder="e.g. Science" style="width:130px; padding:0.4rem;"></td>
+        <td style="padding:0.6rem;"><input type="text" name="topic" placeholder="Enter topic" style="padding:0.4rem;"></td>
+        <td style="padding:0.6rem; text-align:center;"><button type="button" onclick="removeRow(this)" style="background:#e74c3c; color:white; border:none; border-radius:6px; padding:0.3rem 0.6rem; cursor:pointer;">✕</button></td>`;
+    tbody.appendChild(tr);
+}
+
+function removeRow(btn) {
+    const rows = document.querySelectorAll('.topic-row');
+    if (rows.length > 1) btn.closest('tr').remove();
+}
+</script>
+{% endblock %}
