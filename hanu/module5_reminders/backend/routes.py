@@ -34,6 +34,20 @@ def add_reminder():
     flash('Reminder created successfully')
     return redirect(url_for('module5.reminders'))
 
+@module5_bp.route('/delete-reminder/<reminder_id>')
+@login_required
+def delete_reminder(reminder_id):
+    reminder = Reminder.objects(id=reminder_id).first()
+    if not reminder:
+        flash('Reminder not found')
+        return redirect(url_for('module5.reminders'))
+    if reminder.user_id != str(current_user.id):
+        flash('Access denied')
+        return redirect(url_for('module5.reminders'))
+    reminder.delete()
+    flash('Reminder deleted')
+    return redirect(url_for('module5.reminders'))
+
 @module5_bp.route('/study-planner', methods=['GET', 'POST'])
 @login_required
 def study_planner():
@@ -72,16 +86,3 @@ def toggle_topic(plan_id, index):
         plan.topics[index]['done'] = not plan.topics[index].get('done', False)
         plan.save()
     return redirect(request.referrer or url_for('module5.study_planner'))
-@login_required
-def delete_reminder(reminder_id):
-    reminder = Reminder.objects(id=reminder_id).first()
-    if not reminder:
-        flash('Reminder not found')
-        return redirect(url_for('module5.reminders'))
-    if reminder.user_id != str(current_user.id):
-        flash('Access denied')
-        return redirect(url_for('module5.reminders'))
-    
-    reminder.delete()
-    flash('Reminder deleted')
-    return redirect(url_for('module5.reminders'))
